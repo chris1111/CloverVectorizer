@@ -5,6 +5,8 @@ A macOS app that makes **vector Clover themes** (`theme.svg`):
 - **from a classic Clover theme** (`theme.plist` + PNG / ICNS images), converted to vectors, or
 - **from the app's built-in template**: vector icon styles, selections, backgrounds, banner, fonts.
 
+Project page 🔎: ➤ [CloverVectorizer](https://chris1111.github.io/CloverVectorizer/) 
+
 The result is a single `theme.svg` that Clover renders sharp at any screen resolution, with no PNG inside.
 
 Copyright © 2026 chris1111, All Right Reserved. Licensed under the GNU General Public License v3 (see `LICENSE`).
