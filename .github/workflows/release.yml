@@ -1,0 +1,50 @@
+# Builds CloverVectorizer.app on every push and (re)creates the GitHub release of its version.
+# The version comes from CFBundleShortVersionString in build_app.tool: the release and its tag
+# are deleted and created again, so the release always holds the app of the latest commit.
+name: Build and Release
+
+on:
+  push:
+    branches: [ main, master ]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    runs-on: macos-14
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Build the app
+        run: bash ./build_app.tool
+
+      - name: Read the version
+        id: version
+        run: |
+          V=$(/usr/libexec/PlistBuddy -c "Print CFBundleShortVersionString" CloverVectorizer.app/Contents/Info.plist)
+          echo "version=$V" >> "$GITHUB_OUTPUT"
+
+      - name: Zip the app
+        run: ditto -c -k --sequesterRsrc --keepParent CloverVectorizer.app "CloverVectorizer-${{ steps.version.outputs.version }}.zip"
+
+      - name: Recreate the release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          VERSION: ${{ steps.version.outputs.version }}
+        run: |
+          gh release delete "$VERSION" --yes --cleanup-tag || true
+          git push origin ":refs/tags/$VERSION" || true
+          cat > notes.md <<NOTES
+          Clover Vectorizer $VERSION, built from commit ${GITHUB_SHA::7}.
+
+          Converts a classic Clover theme into a vector theme.svg, or builds a new vector theme from the built-in template.
+          See the README for how it works.
+
+          The app is ad-hoc signed (not notarized): on first launch, right-click it and choose Open,
+          or run \`xattr -dr com.apple.quarantine CloverVectorizer.app\`.
+          NOTES
+          gh release create "$VERSION" "CloverVectorizer-$VERSION.zip" \
+            --title "Clover Vectorizer $VERSION" --notes-file notes.md --target "$GITHUB_SHA"
