@@ -1,0 +1,281 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Clover Vectorizer</title>
+<meta name="description" content="Clover Vectorizer: a macOS app that makes vector Clover themes (theme.svg) from classic themes or from a built-in template.">
+<link rel="icon" type="image/png" href="Resources/AppIcon.png">
+<style>
+  :root {
+    --bg: #0b0f14;
+    --bg2: #111821;
+    --card: #141c26;
+    --line: #223041;
+    --text: #e8eef5;
+    --muted: #98a6b5;
+    --green: #4cc76a;
+    --green2: #2e8b3e;
+    --blue: #5ac8fa;
+    --radius: 18px;
+  }
+  * { box-sizing: border-box; }
+  html { scroll-behavior: smooth; }
+  body {
+    margin: 0;
+    font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Inter", "Segoe UI", Roboto, sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    line-height: 1.6;
+    -webkit-font-smoothing: antialiased;
+  }
+  a { color: var(--blue); text-decoration: none; }
+  a:hover { text-decoration: underline; }
+  .wrap { max-width: 1120px; margin: 0 auto; padding: 0 24px; }
+
+  /* nav */
+  nav {
+    position: sticky; top: 0; z-index: 10;
+    background: rgba(11, 15, 20, 0.78);
+    backdrop-filter: saturate(160%) blur(14px);
+    -webkit-backdrop-filter: saturate(160%) blur(14px);
+    border-bottom: 1px solid var(--line);
+  }
+  nav .wrap { display: flex; align-items: center; justify-content: space-between; height: 60px; }
+  .brand { display: flex; align-items: center; gap: 10px; font-weight: 700; color: var(--text); }
+  .brand img { width: 30px; height: 30px; }
+  nav ul { list-style: none; display: flex; gap: 22px; margin: 0; padding: 0; }
+  nav ul a { color: var(--muted); font-size: 14px; }
+  nav ul a:hover { color: var(--text); text-decoration: none; }
+
+  /* hero */
+  .hero {
+    position: relative; overflow: hidden;
+    padding: 90px 0 70px;
+    background:
+      radial-gradient(900px 420px at 50% -10%, rgba(76, 199, 106, 0.20), transparent 70%),
+      radial-gradient(700px 380px at 90% 20%, rgba(90, 200, 250, 0.12), transparent 70%);
+    text-align: center;
+  }
+  .hero img.icon { width: 148px; height: 148px; filter: drop-shadow(0 18px 40px rgba(0, 0, 0, 0.55)); }
+  .hero h1 { font-size: clamp(38px, 6vw, 62px); line-height: 1.08; margin: 22px 0 12px; letter-spacing: -0.02em; }
+  .hero h1 span {
+    background: linear-gradient(90deg, var(--green), var(--blue));
+    -webkit-background-clip: text; background-clip: text; color: transparent;
+  }
+  .hero p.lead { font-size: 20px; color: var(--muted); max-width: 720px; margin: 0 auto 30px; }
+  .buttons { display: flex; gap: 14px; justify-content: center; flex-wrap: wrap; }
+  .btn {
+    display: inline-flex; align-items: center; gap: 8px;
+    padding: 13px 24px; border-radius: 12px; font-weight: 600; font-size: 16px;
+    border: 1px solid var(--line); color: var(--text); background: var(--card);
+    transition: transform 0.15s ease, border-color 0.15s ease;
+  }
+  .btn:hover { transform: translateY(-1px); border-color: #35506b; text-decoration: none; }
+  .btn.primary { background: linear-gradient(180deg, var(--green), var(--green2)); border-color: transparent; color: #04110a; }
+  .meta { margin-top: 16px; font-size: 13px; color: var(--muted); }
+
+  /* sections */
+  section { padding: 70px 0; border-top: 1px solid var(--line); }
+  section h2 { font-size: 32px; margin: 0 0 8px; letter-spacing: -0.01em; }
+  section p.sub { color: var(--muted); margin: 0 0 34px; max-width: 760px; }
+
+  .shot {
+    border-radius: var(--radius); overflow: hidden; border: 1px solid var(--line);
+    box-shadow: 0 30px 80px rgba(0, 0, 0, 0.5); background: var(--bg2);
+  }
+  .shot img { display: block; width: 100%; height: auto; }
+  .shots { display: grid; gap: 28px; }
+  .shots figcaption { color: var(--muted); font-size: 14px; padding: 12px 16px; border-top: 1px solid var(--line); }
+
+  .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(250px, 1fr)); gap: 18px; }
+  .card {
+    background: var(--card); border: 1px solid var(--line); border-radius: var(--radius); padding: 22px;
+  }
+  .card h3 { margin: 0 0 6px; font-size: 18px; }
+  .card p { margin: 0; color: var(--muted); font-size: 15px; }
+  .card .k { font-size: 26px; margin-bottom: 8px; }
+
+  .styles { display: grid; gap: 14px; }
+  .style-row {
+    display: grid; grid-template-columns: 150px 1fr; align-items: center; gap: 18px;
+    background: var(--card); border: 1px solid var(--line); border-radius: var(--radius); padding: 14px 18px;
+  }
+  .style-row b { font-size: 16px; }
+  .style-row img { width: 100%; max-height: 92px; object-fit: contain; object-position: left center; }
+
+  .thumbs { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 14px; }
+  .thumb { background: var(--card); border: 1px solid var(--line); border-radius: 14px; overflow: hidden; text-align: center; }
+  .thumb img { display: block; width: 100%; height: auto; background: #1b2533; }
+  .thumb span { display: block; font-size: 13px; color: var(--muted); padding: 8px; }
+
+  ol.steps { counter-reset: s; list-style: none; padding: 0; margin: 0; display: grid; gap: 14px; }
+  ol.steps li {
+    counter-increment: s; position: relative; padding: 16px 18px 16px 62px;
+    background: var(--card); border: 1px solid var(--line); border-radius: 14px; color: var(--muted);
+  }
+  ol.steps li::before {
+    content: counter(s); position: absolute; left: 18px; top: 14px; width: 30px; height: 30px; border-radius: 50%;
+    display: grid; place-items: center; font-weight: 700; color: #04110a;
+    background: linear-gradient(180deg, var(--green), var(--green2));
+  }
+  ol.steps li b { color: var(--text); }
+
+  code {
+    font-family: "SF Mono", ui-monospace, Menlo, Consolas, monospace; font-size: 0.9em;
+    background: #0f1620; border: 1px solid var(--line); border-radius: 6px; padding: 1px 6px; color: #cfe3f5;
+  }
+  pre {
+    background: #0f1620; border: 1px solid var(--line); border-radius: 12px; padding: 14px 16px; overflow-x: auto;
+    color: #cfe3f5; font-size: 14px;
+  }
+
+  footer { border-top: 1px solid var(--line); padding: 34px 0 50px; color: var(--muted); font-size: 14px; text-align: center; }
+  footer p { margin: 4px 0; }
+
+  @media (max-width: 720px) {
+    nav ul { display: none; }
+    .style-row { grid-template-columns: 1fr; }
+  }
+</style>
+</head>
+<body>
+
+<nav>
+  <div class="wrap">
+    <a class="brand" href="#top"><img src="Resources/AppIcon.png" alt="">Clover Vectorizer</a>
+    <ul>
+      <li><a href="#screens">Screens</a></li>
+      <li><a href="#features">Features</a></li>
+      <li><a href="#styles">Styles</a></li>
+      <li><a href="#how">How it works</a></li>
+      <li><a href="#install">Install</a></li>
+    </ul>
+  </div>
+</nav>
+
+<header class="hero" id="top">
+  <div class="wrap">
+    <img class="icon" src="Resources/AppIcon.png" alt="Clover Vectorizer icon">
+    <h1>Vector Clover themes,<br><span>sharp at any resolution</span></h1>
+    <p class="lead">Convert a classic Clover theme into a single <code>theme.svg</code>, or build a new one from
+      the built-in template: icon styles with the macOS wallpapers, selections, backgrounds, fonts. No PNG inside.</p>
+    <div class="buttons">
+      <a class="btn primary" id="dl" href="https://github.com/chris1111/CloverVectorizer/releases/latest">Download the latest release</a>
+      <a class="btn" id="src" href="https://github.com/chris1111/CloverVectorizer">Source on GitHub</a>
+    </div>
+    <p class="meta">macOS 12 or later · Apple silicon + Intel · Free and open source (GPL v3)</p>
+  </div>
+</header>
+
+<section id="screens">
+  <div class="wrap">
+    <h2>The app</h2>
+    <p class="sub">Two cards to start: drop a classic Clover theme, or choose a template from the app.</p>
+    <div class="shots">
+      <figure class="shot">
+        <img src="https://github.com/user-attachments/assets/aa883c82-811b-4324-9e84-530c2d60470a" alt="Clover Vectorizer start window">
+        <figcaption>Start the App</figcaption>
+      </figure>
+      <figure class="shot">
+        <img src="https://github.com/user-attachments/assets/db76c0a0-eba7-42b5-b7a7-913633bdf227" alt="Choose template from the App">
+        <figcaption>Choose Template from the App</figcaption>
+      </figure>
+    </div>
+  </div>
+</section>
+
+<section id="features">
+  <div class="wrap">
+    <h2>Features</h2>
+    <p class="sub">Everything Clover needs, drawn as vectors and checked with Clover's own SVG renderer.</p>
+    <div class="grid">
+      <div class="card"><div class="k">🔄</div><h3>Classic to vector</h3>
+        <p>Reads <code>theme.plist</code>, PNG and ICNS icons, banner, selections, badges and background, and converts them to vector gradient bands.</p></div>
+      <div class="card"><div class="k">🧩</div><h3>Built-in template</h3>
+        <p>A complete theme from built-in parts only: name, icon style, selections, background (built-in or your own image).</p></div>
+      <div class="card"><div class="k">🖼️</div><h3>Wallpaper icons</h3>
+        <p>Every macOS from Tiger to Tahoe shows its own wallpaper, in the Tahoe, Disk, Round or Square shape.</p></div>
+      <div class="card"><div class="k">🎯</div><h3>Selections</h3>
+        <p>Glass, Glow, Outline, Accent frames or the Indicator, chosen separately for the OS icons and the tools.</p></div>
+      <div class="card"><div class="k">🔤</div><h3>Fonts and text colour</h3>
+        <p>Eight embedded SVG fonts, one colour for every text, and a separate colour for the banner.</p></div>
+      <div class="card"><div class="k">🪶</div><h3>Light themes</h3>
+        <p>A dropped background is analysed first and refused if it would make the theme too heavy.</p></div>
+    </div>
+  </div>
+</section>
+
+<section id="styles">
+  <div class="wrap">
+    <h2>Icon styles</h2>
+    <p class="sub">30 OS icons, 11 tools and 10 volume badges per style. Linux logos are traced from the originals.</p>
+    <div class="styles">
+      <div class="style-row"><b>Tahoe</b><img src="Resources/Previews/style-tahoe-wallpaper.png" alt="Tahoe style"></div>
+      <div class="style-row"><b>Disk</b><img src="Resources/Previews/style-disk-wallpaper.png" alt="Disk style"></div>
+      <div class="style-row"><b>Round</b><img src="Resources/Previews/style-round-wallpaper.png" alt="Round style"></div>
+      <div class="style-row"><b>Square</b><img src="Resources/Previews/style-square-wallpaper.png" alt="Square style"></div>
+      <div class="style-row"><b>Without wallpaper</b><img src="Resources/Previews/style-tahoe.png" alt="Tahoe style with gradient and apple"></div>
+    </div>
+
+    <h3 style="margin:40px 0 14px">Selections</h3>
+    <div class="thumbs">
+      <div class="thumb"><img src="Resources/Previews/selection-big-glass.png" alt=""><span>Glass</span></div>
+      <div class="thumb"><img src="Resources/Previews/selection-big-glow.png" alt=""><span>Glow</span></div>
+      <div class="thumb"><img src="Resources/Previews/selection-big-outline.png" alt=""><span>Outline</span></div>
+      <div class="thumb"><img src="Resources/Previews/selection-big-accent.png" alt=""><span>Accent</span></div>
+      <div class="thumb"><img src="Resources/Previews/selection-big-indicator.png" alt=""><span>Indicator</span></div>
+    </div>
+
+    <h3 style="margin:40px 0 14px">Built-in backgrounds</h3>
+    <div class="thumbs">
+      <div class="thumb"><img src="Resources/Previews/background-midnight.png" alt=""><span>Midnight</span></div>
+      <div class="thumb"><img src="Resources/Previews/background-graphite.png" alt=""><span>Graphite</span></div>
+      <div class="thumb"><img src="Resources/Previews/background-aurora.png" alt=""><span>Aurora</span></div>
+      <div class="thumb"><img src="Resources/Previews/background-ocean.png" alt=""><span>Ocean</span></div>
+    </div>
+  </div>
+</section>
+
+<section id="how">
+  <div class="wrap">
+    <h2>How it works</h2>
+    <p class="sub">The app writes the SVG layout Clover expects and turns every bitmap into vectors that Clover's
+      nanosvg renders cleanly.</p>
+    <ol class="steps">
+      <li><b>Clover layout.</b> Each icon is a group named after the Clover icon (<code>os_tahoe</code>,
+        <code>func_shutdown</code>…) with a hidden <code>BoundingRect</code> for its size, on a 1821 × 1024 canvas
+        based on Clovy by Slice.</li>
+      <li><b>Images to gradient bands.</b> Every image is cut into bands about one pixel high; each band becomes a
+        rectangle filled with a horizontal gradient whose stops are kept only where the colour changes.</li>
+      <li><b>Rules from Clover's renderer.</b> No strokes, no single-arc circles, wide gradients cut into short
+        segments (Clover uses a 256-colour table), semi-transparent layers pre-compensated.</li>
+      <li><b>Built-in parts checked at the source.</b> Icon styles, selections, backgrounds, banner and fonts were
+        rendered with Clover's own nanosvg before shipping; the app only assembles them.</li>
+      <li><b>One file.</b> The result is <code>&lt;ThemeName&gt;-Vector/theme.svg</code>, ready to copy to
+        <code>EFI/CLOVER/themes</code>.</li>
+    </ol>
+  </div>
+</section>
+
+<section id="install">
+  <div class="wrap">
+    <h2>Install</h2>
+    <p class="sub">Download <code>CloverVectorizer.zip</code> from the latest release, unzip it and move
+      <code>CloverVectorizer.app</code> to Applications. The app is ad hoc signed: the first time, right-click it
+      and choose <b>Open</b>, or run:</p>
+    <pre>xattr -dr com.apple.quarantine /Applications/CloverVectorizer.app</pre>
+    <p class="sub" style="margin-top:22px">To build it yourself, double-click <code>build_app.tool</code> in the
+      repository (Xcode or the Command Line Tools).</p>
+  </div>
+</section>
+
+<footer>
+  <div class="wrap">
+    <p>Copyright © 2026 chris1111, All Right Reserved.</p>
+    <p>Licensed under the GNU General Public License v3 · Layout base: Clovy by Slice</p>
+  </div>
+</footer>
+
+</body>
+</html>
