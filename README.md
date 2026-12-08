@@ -54,6 +54,8 @@ Options in both cases:
 - **Text**: one of 8 fonts and one colour (with opacity) for every text.
 - **Banner text** (template): colour of "Clover" in the built-in banner.
 
+The interface follows the macOS language, in 27 languages (`Resources/<language>.lproj/Localizable.strings`); the log details and the theme itself stay in English.
+
 **Build…** asks for the destination folder every time and writes `<Destination>/<ThemeName>-Vector/theme.svg`
 (plus the classic theme's `screenshot.png` if there is one).
 

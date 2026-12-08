@@ -5,6 +5,16 @@ import UniformTypeIdentifiers
 let appVersion = "2.11"
 let appCopyright = "Copyright © 2026 chris1111, All Right Reserved."
 
+/// Localized text (Resources/<language>.lproj/Localizable.strings; the app follows the macOS language).
+func L(_ key: String) -> String {
+    return NSLocalizedString(key, comment: "")
+}
+
+/// Localized format string filled with arguments.
+func LF(_ key: String, _ args: CVarArg...) -> String {
+    return String(format: NSLocalizedString(key, comment: ""), arguments: args)
+}
+
 final class AppDelegate: NSObject, NSApplicationDelegate {
     func applicationDidFinishLaunching(_ notification: Notification) {
         NSApp.setActivationPolicy(.regular)
@@ -28,7 +38,7 @@ struct CloverVectorizerApp: App {
         }
         .commands {
             CommandGroup(replacing: .appInfo) {
-                Button("About Clover Vectorizer") { showAbout() }
+                Button(L("About Clover Vectorizer")) { showAbout() }
             }
         }
     }
@@ -111,6 +121,7 @@ struct ContentView: View {
     @State private var bgImage: URL? = nil
     @State private var bgChecking = false          // a dropped background is being analysed
     @State private var bgNote = ""
+    @State private var bgRefused = false
     @State private var themeName = "MyCloverTheme"
     @State private var tintOn = false
     @State private var tint = Color(red: 0.545, green: 0.361, blue: 0.965)
@@ -152,9 +163,9 @@ struct ContentView: View {
                     .foregroundColor(targeted ? .accentColor : .secondary)
                 VStack(spacing: 10) {
                     Image(systemName: "square.and.arrow.down.on.square").font(.system(size: 42))
-                    Text("Drop a classic Clover theme").font(.headline)
-                    Text("theme.plist + PNG / ICNS icons").font(.caption).foregroundColor(.secondary)
-                    Button("Choose Theme…") { chooseTheme() }.disabled(busy)
+                    Text(L("Drop a classic Clover theme")).font(.headline)
+                    Text(L("theme.plist + PNG / ICNS icons")).font(.caption).foregroundColor(.secondary)
+                    Button(L("Choose Theme…")) { chooseTheme() }.disabled(busy)
                 }
             }
             .onDrop(of: [UTType.fileURL], isTargeted: $targeted) { providers in
@@ -166,9 +177,9 @@ struct ContentView: View {
                 RoundedRectangle(cornerRadius: 16).strokeBorder(Color.secondary.opacity(0.5), lineWidth: 1)
                 VStack(spacing: 10) {
                     Image(systemName: "square.grid.2x2").font(.system(size: 42))
-                    Text("Choose template from the App").font(.headline)
-                    Text("built-in vector icons, selections and backgrounds").font(.caption).foregroundColor(.secondary)
-                    Button("Start") { openTemplate() }.disabled(busy)
+                    Text(L("Choose template from the App")).font(.headline)
+                    Text(L("built-in vector icons, selections and backgrounds")).font(.caption).foregroundColor(.secondary)
+                    Button(L("Start")) { openTemplate() }.disabled(busy)
                 }
             }
         }
@@ -180,11 +191,11 @@ struct ContentView: View {
     @ViewBuilder
     private func options(classic info: ThemeInfo?) -> some View {
         HStack {
-            Button("‹ Back") { screen = .home; log = "" }.disabled(busy)
+            Button(L("‹ Back")) { screen = .home; log = "" }.disabled(busy)
             Spacer()
-            Text(info != nil ? "Classic theme: \(info!.name)" : "New theme from the template").font(.headline)
+            Text(info != nil ? LF("Classic theme: %@", info!.name) : L("New theme from the template")).font(.headline)
             Spacer()
-            Button("Build…") { build(info) }
+            Button(L("Build…")) { build(info) }
                 .keyboardShortcut(.defaultAction)
                 .disabled(busy || bgChecking || (info == nil && bgChoice == "image" && bgImage == nil))
         }
@@ -194,37 +205,37 @@ struct ContentView: View {
                     HStack(spacing: 12) {
                         themeIcon(info).frame(width: 64, height: 64)
                         VStack(alignment: .leading, spacing: 3) {
-                            Text(info.latestID.map { "Newest macOS icon in the theme: \($0)" } ?? "This theme has no macOS icon")
-                            Text(info.latestID == "os_tahoe" ? "os_tahoe is present." : "os_tahoe is missing: a built-in style adds every macOS icon.")
+                            Text(info.latestID.map { LF("Newest macOS icon in the theme: %@", $0) } ?? L("This theme has no macOS icon"))
+                            Text(info.latestID == "os_tahoe" ? L("os_tahoe is present.") : L("os_tahoe is missing: a built-in style adds every macOS icon."))
                                 .font(.caption).foregroundColor(.secondary)
-                            Text("\(info.osCount) OS icons found").font(.caption).foregroundColor(.secondary)
+                            Text(LF("%ld OS icons found", info.osCount)).font(.caption).foregroundColor(.secondary)
                         }
                     }
                 } else {
                     HStack {
-                        Text("Theme name:")
+                        Text(L("Theme name:"))
                         TextField("MyCloverTheme", text: $themeName).frame(maxWidth: 260)
                     }
                 }
 
-                Text("Icons").font(.headline)
+                Text(L("Icons")).font(.headline)
                 LazyVGrid(columns: [GridItem(.adaptive(minimum: 230), spacing: 10)], spacing: 10) {
                     if let info = info {
                         Tile(image: info.latestURL.flatMap { NSImage(contentsOf: $0) }, symbol: "questionmark",
-                             title: "Keep theme icons", selected: iconChoice == "keep") { iconChoice = "keep" }
+                             title: L("Keep theme icons"), selected: iconChoice == "keep") { iconChoice = "keep" }
                     }
                     ForEach(Assets.styles, id: \.0) { s in
                         Tile(image: PreviewCache.image("Previews/style-\(s.0)\(wallpaper ? "-wallpaper" : "").png"), symbol: "photo",
                              title: s.1, selected: iconChoice == s.0) { iconChoice = s.0 }
                     }
                 }
-                Toggle("Wallpaper: macOS icons show their wallpaper (no apple)", isOn: $wallpaper)
+                Toggle(L("Wallpaper: macOS icons show their wallpaper (no apple)"), isOn: $wallpaper)
                     .disabled(iconChoice == "keep")
 
-                Text("Selection – icons").font(.headline)
+                Text(L("Selection – icons")).font(.headline)
                 LazyVGrid(columns: [GridItem(.adaptive(minimum: 110), spacing: 10)], spacing: 10) {
                     if info != nil {
-                        Tile(image: nil, symbol: "square.dashed", title: "Keep theme selection", selected: selBigChoice == "keep",
+                        Tile(image: nil, symbol: "square.dashed", title: L("Keep theme selection"), selected: selBigChoice == "keep",
                              height: 80) { selBigChoice = "keep" }
                     }
                     ForEach(Assets.selections, id: \.0) { s in
@@ -233,10 +244,10 @@ struct ContentView: View {
                     }
                 }
 
-                Text("Selection – tools").font(.headline)
+                Text(L("Selection – tools")).font(.headline)
                 LazyVGrid(columns: [GridItem(.adaptive(minimum: 110), spacing: 10)], spacing: 10) {
                     if info != nil {
-                        Tile(image: nil, symbol: "square.dashed", title: "Keep theme selection", selected: selSmallChoice == "keep",
+                        Tile(image: nil, symbol: "square.dashed", title: L("Keep theme selection"), selected: selSmallChoice == "keep",
                              height: 60) { selSmallChoice = "keep" }
                     }
                     ForEach(Assets.selections, id: \.0) { s in
@@ -246,12 +257,12 @@ struct ContentView: View {
                 }
                 if selBigChoice == "accent" || selSmallChoice == "accent" {
                     HStack {
-                        Text("Accent colour")
+                        Text(L("Accent colour"))
                         ColorPicker("Accent colour", selection: $accent, supportsOpacity: false).labelsHidden()
                     }
                 }
 
-                Text("Text").font(.headline)
+                Text(L("Text")).font(.headline)
                 LazyVGrid(columns: [GridItem(.adaptive(minimum: 200), spacing: 10)], spacing: 10) {
                     ForEach(Assets.fonts, id: \.0) { f in
                         Tile(image: PreviewCache.image("Previews/font-\(f.0).png"), symbol: "textformat",
@@ -259,37 +270,37 @@ struct ContentView: View {
                     }
                 }
                 HStack {
-                    Text("Text colour (all texts)")
+                    Text(L("Text colour (all texts)"))
                     ColorPicker("Text colour", selection: $textColour, supportsOpacity: true).labelsHidden()
                 }
                 if info == nil {
-                    Text("Banner text").font(.headline)
+                    Text(L("Banner text")).font(.headline)
                     HStack {
-                        Text("Colour of \"Clover\" in the banner")
+                        Text(L("Colour of “Clover” in the banner"))
                         ColorPicker("Banner text colour", selection: $bannerColour, supportsOpacity: true).labelsHidden()
                     }
                 }
 
                 if info == nil {
-                    Text("Background").font(.headline)
+                    Text(L("Background")).font(.headline)
                     LazyVGrid(columns: [GridItem(.adaptive(minimum: 150), spacing: 10)], spacing: 10) {
                         ForEach(Assets.backgrounds, id: \.0) { b in
                             Tile(image: PreviewCache.image("Previews/background-\(b.0).png"), symbol: "photo",
                                  title: b.1, selected: bgChoice == b.0, height: 80) { bgChoice = b.0 }
                         }
                         Tile(image: bgImage.flatMap { NSImage(contentsOf: $0) }, symbol: bgChecking ? "hourglass" : "photo.on.rectangle",
-                             title: bgChecking ? "Analysing…" : (bgImage?.lastPathComponent ?? "Drop or choose an image…"),
+                             title: bgChecking ? L("Analysing…") : (bgImage?.lastPathComponent ?? L("Drop or choose an image…")),
                              selected: bgChoice == "image", height: 80) { if !bgChecking { chooseBackgroundImage() } }
                             .onDrop(of: [UTType.fileURL], isTargeted: $bgTargeted) { providers in
                                 loadDroppedURL(providers) { url in checkBackground(url) }
                             }
                     }
                     if !bgNote.isEmpty {
-                        Text(bgNote).font(.caption).foregroundColor(bgNote.hasPrefix("Refused") ? .red : .secondary)
+                        Text(bgNote).font(.caption).foregroundColor(bgRefused ? .red : .secondary)
                     }
                 } else {
                     HStack {
-                        Toggle("Tint the theme's greys / glow", isOn: $tintOn)
+                        Toggle(L("Tint the theme's greys / glow"), isOn: $tintOn)
                         ColorPicker("Tint colour", selection: $tint, supportsOpacity: false)
                             .labelsHidden().disabled(!tintOn)
                     }
@@ -332,7 +343,7 @@ struct ContentView: View {
             log = ""
             screen = .classic(info)
         } catch {
-            log = "Error: \(error.localizedDescription)"
+            log = LF("Error: %@", error.localizedDescription)
         }
     }
 
@@ -364,8 +375,8 @@ struct ContentView: View {
         panel.canChooseDirectories = true
         panel.canChooseFiles = false
         panel.allowsMultipleSelection = false
-        panel.message = "Choose the classic Clover theme folder (with theme.plist)"
-        panel.prompt = "Choose Theme"
+        panel.message = L("Choose the classic Clover theme folder (with theme.plist)")
+        panel.prompt = L("Choose Theme")
         present(panel) { url in
             if let url = url { openClassic(url) }
         }
@@ -375,7 +386,8 @@ struct ContentView: View {
     private func checkBackground(_ url: URL) {
         guard !bgChecking else { return }
         bgChecking = true
-        bgNote = "Analysing \(url.lastPathComponent)…"
+        bgNote = LF("Analysing %@…", url.lastPathComponent)
+        bgRefused = false
         DispatchQueue.global(qos: .userInitiated).async {
             let size = Converter.backgroundSize(url)
             DispatchQueue.main.async {
@@ -383,15 +395,17 @@ struct ContentView: View {
                 let limit = Converter.backgroundLimit
                 let mb = { (b: Int) in String(format: "%.1f MB", Double(b) / 1_048_576) }
                 guard let size = size else {
-                    bgNote = "Refused: \(url.lastPathComponent) could not be read as an image."
+                    bgNote = LF("Refused: %@ could not be read as an image.", url.lastPathComponent)
+                    bgRefused = true
                     return
                 }
                 if size <= limit {
                     bgImage = url
                     bgChoice = "image"
-                    bgNote = "\(url.lastPathComponent): \(mb(size)) as vectors, OK."
+                    bgNote = LF("%1$@: %2$@ as vectors, OK.", url.lastPathComponent, mb(size))
                 } else {
-                    bgNote = "Refused: \(url.lastPathComponent) is too detailed (\(mb(size)) as vectors, limit \(mb(limit))). Choose another image."
+                    bgNote = LF("Refused: %1$@ is too detailed (%2$@ as vectors, limit %3$@). Choose another image.", url.lastPathComponent, mb(size), mb(limit))
+                    bgRefused = true
                 }
             }
         }
@@ -403,8 +417,8 @@ struct ContentView: View {
         panel.canChooseFiles = true
         panel.allowsMultipleSelection = false
         panel.allowedContentTypes = [.png, .jpeg, .tiff, .heic, .bmp]
-        panel.message = "Choose a background image (it is scaled to fill the screen)"
-        panel.prompt = "Use Image"
+        panel.message = L("Choose a background image (it is scaled to fill the screen)")
+        panel.prompt = L("Use Image")
         present(panel) { url in
             if let url = url { checkBackground(url) }
         }
@@ -422,8 +436,8 @@ struct ContentView: View {
         } else if let s = source {
             panel.directoryURL = s.deletingLastPathComponent()
         }
-        panel.message = "Choose the folder where the vector theme will be built"
-        panel.prompt = "Build Here"
+        panel.message = L("Choose the folder where the vector theme will be built")
+        panel.prompt = L("Build Here")
         present(panel) { url in
             if let url = url { destPath = url.path }
             done(url)
@@ -465,7 +479,7 @@ struct ContentView: View {
         }
         pickDestination(near: info?.url) { dest in
             guard let dest = dest else {
-                log = "Cancelled: no destination folder chosen. Nothing was built."
+                log = L("Cancelled: no destination folder chosen. Nothing was built.")
                 return
             }
             run(info?.url, dest, opt)
@@ -474,7 +488,7 @@ struct ContentView: View {
 
     private func run(_ source: URL?, _ dest: URL, _ opt: BuildOptions) {
         busy = true
-        log = "Building…\nBuild in: \(dest.path)"
+        log = LF("Building…\nBuild in: %@", dest.path)
         DispatchQueue.global(qos: .userInitiated).async {
             let started = Date()
             var text: String
@@ -482,12 +496,12 @@ struct ContentView: View {
                 let converter = Converter(themeURL: source, outputParent: dest, options: opt)
                 let lines = try converter.run()
                 text = lines.joined(separator: "\n")
-                text += String(format: "\nDone in %.1f s", Date().timeIntervalSince(started))
+                text += "\n" + LF("Done in %.1f s", Date().timeIntervalSince(started))
                 if let out = converter.outputFile {
                     DispatchQueue.main.async { NSWorkspace.shared.activateFileViewerSelecting([out]) }
                 }
             } catch {
-                text = "Error: \(error.localizedDescription)"
+                text = LF("Error: %@", error.localizedDescription)
             }
             DispatchQueue.main.async {
                 log = text
