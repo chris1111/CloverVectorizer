@@ -1,50 +1,78 @@
-# Builds CloverVectorizer.app on every push and (re)creates the GitHub release of its version.
-# The version comes from CFBundleShortVersionString in build_app.tool: the release and its tag
-# are deleted and created again, so the release always holds the app of the latest commit.
-name: Build and Release
+name: Build
 
+# Every commit pushed to main rebuilds the app and recreates the release
+# V<CFBundleShortVersionString> (from the Info.plist written by build_app.tool) on the new commit.
 on:
   push:
-    branches: [ main, master ]
+    branches: [ main ]
   workflow_dispatch:
 
 permissions:
   contents: write
 
+concurrency:
+  group: release
+  cancel-in-progress: true
+
 jobs:
-  release:
-    runs-on: runs-on: macos-15-intel
+  build:
+    runs-on: macos-latest
     steps:
       - name: Checkout
         uses: actions/checkout@v4
 
-      - name: Build the app
-        run: bash ./build_app.tool
-
-      - name: Read the version
-        id: version
+      - name: Build CloverVectorizer.app
         run: |
-          V=$(/usr/libexec/PlistBuddy -c "Print CFBundleShortVersionString" CloverVectorizer.app/Contents/Info.plist)
-          echo "version=$V" >> "$GITHUB_OUTPUT"
+          chmod +x build_app.tool
+          ./build_app.tool
 
-      - name: Zip the app
-        run: ditto -c -k --sequesterRsrc --keepParent CloverVectorizer.app "CloverVectorizer-${{ steps.version.outputs.version }}.zip"
+      - name: Add the Intel slice (universal app)
+        run: |
+          BIN=CloverVectorizer.app/Contents/MacOS/CloverVectorizer
+          swift build -c release --triple x86_64-apple-macosx12.0
+          X86="$(swift build -c release --triple x86_64-apple-macosx12.0 --show-bin-path)/CloverVectorizer"
+          lipo -create -output CloverVectorizer.universal "$BIN" "$X86"
+          mv CloverVectorizer.universal "$BIN"
+          chmod +x "$BIN"
+          codesign --force --deep -s - CloverVectorizer.app
+          codesign --verify --deep --strict CloverVectorizer.app
 
-      - name: Recreate the release
+      - name: Package
+        id: pkg
+        run: |
+          VERSION=$(/usr/libexec/PlistBuddy -c "Print :CFBundleShortVersionString" CloverVectorizer.app/Contents/Info.plist)
+          echo "tag=V$VERSION" >> "$GITHUB_OUTPUT"
+          ditto -c -k --sequesterRsrc --keepParent CloverVectorizer.app CloverVectorizer.zip
+          lipo -archs CloverVectorizer.app/Contents/MacOS/CloverVectorizer
+
+      - name: Release notes
+        run: |
+          cat > notes.md <<'EOF'
+          ## Clover Vectorizer
+
+          Native macOS app that makes vector Clover themes (theme.svg): from a classic Clover theme, or from the built-in template.
+
+          - Universal app (Apple silicon + Intel), macOS 12 or later
+          - Built-in vector icon styles (Tahoe, Disk, Square, Round) with the macOS wallpapers, selections, backgrounds, fonts and text colour
+          - Classic themes (PNG / ICNS) converted to vector gradient bands that Clover renders sharp at any resolution
+
+          ### Install
+          Unzip `CloverVectorizer.zip` and move `CloverVectorizer.app` to Applications.
+          The app is ad hoc signed: the first time, right-click the app and choose Open.
+          EOF
+          echo "" >> notes.md
+          echo "Built from commit ${GITHUB_SHA::7}." >> notes.md
+
+      - name: Recreate release
         env:
           GH_TOKEN: ${{ github.token }}
-          VERSION: ${{ steps.version.outputs.version }}
+          TAG: ${{ steps.pkg.outputs.tag }}
         run: |
-          gh release delete "$VERSION" --yes --cleanup-tag || true
-          git push origin ":refs/tags/$VERSION" || true
-          cat > notes.md <<NOTES
-          Clover Vectorizer $VERSION, built from commit ${GITHUB_SHA::7}.
-
-          Converts a classic Clover theme into a vector theme.svg, or builds a new vector theme from the built-in template.
-          See the README for how it works.
-
-          The app is ad-hoc signed (not notarized): on first launch, right-click it and choose Open,
-          or run \`xattr -dr com.apple.quarantine CloverVectorizer.app\`.
-          NOTES
-          gh release create "$VERSION" "CloverVectorizer-$VERSION.zip" \
-            --title "Clover Vectorizer $VERSION" --notes-file notes.md --target "$GITHUB_SHA"
+          # Remove the previous release and its tag, if any
+          gh release delete "$TAG" --cleanup-tag --yes || true
+          git push origin ":refs/tags/$TAG" || true
+          # Create it again on this commit
+          gh release create "$TAG" CloverVectorizer.zip \
+            --title "Clover Vectorizer $TAG" \
+            --notes-file notes.md \
+            --target "$GITHUB_SHA"
