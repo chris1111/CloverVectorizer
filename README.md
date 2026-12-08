@@ -9,7 +9,7 @@ The result is a single `theme.svg` that Clover renders sharp at any screen resol
 
 Copyright © 2026 chris1111, All Right Reserved. Licensed under the GNU General Public License v3 (see `LICENSE`).
 
-## Download
+### Download
 
 Every push to the repository builds the app on GitHub Actions and publishes it in **Releases**
 (`CloverVectorizer-<version>.zip`). The app is ad-hoc signed, not notarized: on first launch right-click it and
