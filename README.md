@@ -25,6 +25,14 @@ Double-click **`build_app.tool`**. It compiles the Swift package (`swift build -
 The workflow `.github/workflows/release.yml` runs the same script on a macOS runner, zips the app and recreates the
 release (and its tag) named after the version in `build_app.tool` (`CFBundleShortVersionString`).
 
+## Start the App
+<img width="1012" height="804" alt="Screenshot-1" src="https://github.com/user-attachments/assets/aa883c82-811b-4324-9e84-530c2d60470a" />
+
+## Choose Template from the App
+<img width="1920" height="1080" alt="Screenshot-2" src="https://github.com/user-attachments/assets/db76c0a0-eba7-42b5-b7a7-913633bdf227" />
+
+
+
 ## Use
 
 The window has two cards:
